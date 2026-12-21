@@ -1,0 +1,10 @@
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import app from './app.js';
+import { init } from './db.js';
+import { kickWorker } from './dispatch.js';
+app.use(express.static(fileURLToPath(new URL('../public/',import.meta.url))));
+await init();
+const server=app.listen(Number(process.env.PORT||3000),()=>console.log('Tomato Live listening'));
+const timer=setInterval(kickWorker,3000);
+process.on('SIGTERM',()=>{clearInterval(timer);server.close();});

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tomato Live | Dispatch desk</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="top"><a class="brand" href="/"><span class="mark">t.</span> tomato<span class="live">live</span></a><nav><a class="selected" href="#overview">Dispatch desk</a><a href="#tracking">Track order</a><a href="/docs">API reference ↗</a></nav><span id="connection" class="connection"><i></i> Connecting</span></header>
+<main id="overview">
+<div class="heading"><div><div class="eyebrow">CITY OPERATIONS / LIVE</div><h1>Dispatch desk<span>.</span></h1><p>Monitor the order pipeline and rider availability.</p></div><button class="primary" id="demo">Run test delivery <span>↗</span></button></div>
+<section class="metrics" aria-label="Operational metrics">
+<div><label>Total orders</label><strong id="orders">—</strong><small>All recorded orders</small></div>
+<div><label>Waiting for rider</label><strong class="tomato" id="waiting">—</strong><small>Ready, not assigned</small></div>
+<div><label>Riders online</label><strong class="green" id="online">—</strong><small>Ping in last 60 seconds</small></div>
+<div><label>In transit</label><strong id="in_transit">—</strong><small>Picked up orders</small></div>
+</section>
+<div class="panels"><section class="panel dispatch"><div class="panel-head"><div><h2>Order flow</h2><p>Current dispatch and delivery activity</p></div><span class="timestamp" id="updated">Awaiting data</span></div>
+<div class="pipeline"><div class="stage"><span>READY · UNASSIGNED</span><b id="waitflow">—</b><div class="bar"><i id="waitbar"></i></div></div><div class="stage"><span>ACTIVE OFFERS</span><b id="offers">—</b><div class="bar"><i id="offerbar"></i></div></div><div class="stage"><span>IN TRANSIT</span><b id="transitflow">—</b><div class="bar"><i id="transitbar"></i></div></div><div class="stage"><span>DELIVERED</span><b id="delivered">—</b><div class="bar"><i id="deliveredbar"></i></div></div></div>
+<div class="panel-foot"><span class="dot"></span> Updates every 5 seconds</div></section>
+<section class="panel activity"><div class="panel-head"><div><h2>Test delivery</h2><p>Walk an order through the real API.</p></div></div><ol id="steps"><li><span>01</span> Create test actors</li><li><span>02</span> Place and pay</li><li><span>03</span> Accept and prepare</li><li><span>04</span> Assign nearest rider</li><li><span>05</span> Track the delivery</li></ol><p id="demo-result" class="note" aria-live="polite">Start a delivery to see the steps here.</p></section></div>
+<section id="tracking" class="panel tracking"><div class="panel-head"><div><h2>Track an order</h2><p>Use the customer JWT and order ID to open a live stream.</p></div></div><form id="trackform"><label>Order ID<input id="oid" placeholder="Order UUID" required></label><label>Customer token<input id="jwt" type="password" placeholder="Bearer token" required></label><button class="primary" type="submit">Connect</button></form><div id="trackresult" class="track-result"><span>NO ORDER CONNECTED</span><p>Order status, rider location and ETA appear here.</p></div><form id="supportform" hidden><label>Ask support<input id="question" placeholder="Where is my order?" required></label><button class="outline" type="submit">Ask</button></form><p id="answer" class="note" aria-live="polite"></p></section>
+<footer><span>Tomato Live · Dispatch service</span><a href="/docs">API documentation ↗</a></footer></main>
+<script type="module" src="/app.js"></script></body></html>
