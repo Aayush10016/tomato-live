@@ -44,6 +44,8 @@ jobs:
           cat /tmp/tomato.log
           exit 1
       - run: npm test
+      - name: Dispatch load simulation (300 orders, 100 riders)
+        run: SIM_LAT=28.61 SIM_LNG=77.20 npm run simulate -- 300 100
       - name: Backend logs
         if: failure()
         run: cat /tmp/tomato.log
