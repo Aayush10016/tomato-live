@@ -1,19 +1,89 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tomato Live | Dispatch desk</title><link rel="stylesheet" href="/style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tomato Live — Dispatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/style.css">
+</head>
 <body>
-<header class="top"><a class="brand" href="/"><span class="mark">t.</span> tomato<span class="live">live</span></a><nav><a class="selected" href="#overview">Dispatch desk</a><a href="#tracking">Track order</a><a href="/docs">API reference ↗</a></nav><span id="connection" class="connection"><i></i> Connecting</span></header>
-<main id="overview">
-<div class="heading"><div><div class="eyebrow">CITY OPERATIONS / LIVE</div><h1>Dispatch desk<span>.</span></h1><p>Monitor the order pipeline and rider availability.</p></div><button class="primary" id="demo">Run test delivery <span>↗</span></button></div>
-<section class="metrics" aria-label="Operational metrics">
-<div><label>Total orders</label><strong id="orders">—</strong><small>All recorded orders</small></div>
-<div><label>Waiting for rider</label><strong class="tomato" id="waiting">—</strong><small>Ready, not assigned</small></div>
-<div><label>Riders online</label><strong class="green" id="online">—</strong><small>Ping in last 60 seconds</small></div>
-<div><label>In transit</label><strong id="in_transit">—</strong><small>Picked up orders</small></div>
-</section>
-<div class="panels"><section class="panel dispatch"><div class="panel-head"><div><h2>Order flow</h2><p>Current dispatch and delivery activity</p></div><span class="timestamp" id="updated">Awaiting data</span></div>
-<div class="pipeline"><div class="stage"><span>READY · UNASSIGNED</span><b id="waitflow">—</b><div class="bar"><i id="waitbar"></i></div></div><div class="stage"><span>ACTIVE OFFERS</span><b id="offers">—</b><div class="bar"><i id="offerbar"></i></div></div><div class="stage"><span>IN TRANSIT</span><b id="transitflow">—</b><div class="bar"><i id="transitbar"></i></div></div><div class="stage"><span>DELIVERED</span><b id="delivered">—</b><div class="bar"><i id="deliveredbar"></i></div></div></div>
-<div class="panel-foot"><span class="dot"></span> Updates every 5 seconds</div></section>
-<section class="panel activity"><div class="panel-head"><div><h2>Test delivery</h2><p>Walk an order through the real API.</p></div></div><ol id="steps"><li><span>01</span> Create test actors</li><li><span>02</span> Place and pay</li><li><span>03</span> Accept and prepare</li><li><span>04</span> Assign nearest rider</li><li><span>05</span> Track the delivery</li></ol><p id="demo-result" class="note" aria-live="polite">Start a delivery to see the steps here.</p></section></div>
-<section id="tracking" class="panel tracking"><div class="panel-head"><div><h2>Track an order</h2><p>Use the customer JWT and order ID to open a live stream.</p></div></div><form id="trackform"><label>Order ID<input id="oid" placeholder="Order UUID" required></label><label>Customer token<input id="jwt" type="password" placeholder="Bearer token" required></label><button class="primary" type="submit">Connect</button></form><div id="trackresult" class="track-result"><span>NO ORDER CONNECTED</span><p>Order status, rider location and ETA appear here.</p></div><form id="supportform" hidden><label>Ask support<input id="question" placeholder="Where is my order?" required></label><button class="outline" type="submit">Ask</button></form><p id="answer" class="note" aria-live="polite"></p></section>
-<footer><span>Tomato Live · Dispatch service</span><a href="/docs">API documentation ↗</a></footer></main>
-<script type="module" src="/app.js"></script></body></html>
+<div class="shell">
+  <aside class="rail">
+    <a href="/" class="wordmark">tomato<span>.</span><small>LIVE / OPERATIONS</small></a>
+    <nav aria-label="Workspace navigation">
+      <a href="#overview" class="nav-link active"><span class="nav-icon dispatch-icon" aria-hidden="true"></span> Dispatch </a>
+      <a href="#tracking" class="nav-link"><span class="nav-icon track-icon" aria-hidden="true"></span> Tracking </a>
+      <a href="/docs" class="nav-link"><span class="nav-icon docs-icon" aria-hidden="true"></span> API docs <span class="nav-end">↗</span></a>
+    </nav>
+    <div class="rail-bottom"><span class="rail-caption">SYSTEM STATUS</span><span id="connection" class="connection"><i></i> Connecting</span><span class="rail-caption rail-small">Last sync <span id="updated">—</span></span></div>
+  </aside>
+  <main id="overview">
+    <header class="page-head">
+      <div><div class="breadcrumb">Operations <span>/</span> Dispatch</div><h1>Dispatch overview</h1></div>
+      <button id="demo" class="launch"><span class="play" aria-hidden="true">▶</span><span class="launch-copy">Simulate delivery<small>Run a live test order</small></span><span class="launch-arrow">↗</span></button>
+    </header>
+
+    <section class="metrics" aria-label="Dispatch metrics">
+      <div class="metric"><span class="metric-label">Orders received</span><strong id="orders">—</strong><span class="metric-foot">All recorded orders</span></div>
+      <div class="metric waiting"><span class="metric-label">Awaiting assignment</span><strong id="waiting">—</strong><span class="metric-foot"><i class="signal red"></i> Ready for pickup</span></div>
+      <div class="metric"><span class="metric-label">Riders online</span><strong id="online">—</strong><span class="metric-foot"><i class="signal"></i> Active within 60s</span></div>
+      <div class="metric"><span class="metric-label">On the road</span><strong id="in_transit">—</strong><span class="metric-foot">Currently in transit</span></div>
+    </section>
+
+    <div class="workspace">
+      <section class="map-panel" id="tracking" aria-label="Live order tracking">
+        <div class="section-head"><div><h2>Track delivery</h2><p id="map-caption">Connect an order to follow its progress.</p></div><span id="stream-state" class="state-label"><i></i> NOT CONNECTED</span></div>
+        <div class="map-wrap">
+          <div id="map" aria-label="Delivery location map"></div>
+          <div id="mapfallback" class="map-fallback" hidden>Map tiles unavailable. Live coordinates remain available below.</div>
+          <div class="map-key"><span><i class="map-dot rider"></i> Rider</span><span><i class="map-dot pickup"></i> Pickup</span><span><i class="map-dot drop"></i> Destination</span></div>
+          <button id="recenter" type="button" class="map-control" title="Fit route to map">⌖ <span>Fit route</span></button>
+        </div>
+        <div id="trackresult" class="track-summary" aria-live="polite">
+          <div><span class="summary-label">ORDER STATUS</span><strong id="trackstatus">No order</strong></div>
+          <div><span class="summary-label">EST. ARRIVAL</span><strong id="tracketa">—</strong></div>
+          <div class="coords"><span class="summary-label">RIDER LOCATION</span><strong id="trackcoords">—</strong><small id="rider-ref">Not assigned</small></div>
+        </div>
+        <form id="trackform" class="connect-form">
+          <label>Order ID<input id="oid" placeholder="Enter order UUID" required autocomplete="off"></label>
+          <label>Customer token<input id="jwt" type="password" placeholder="Enter JWT" required autocomplete="off"></label>
+          <button class="action" type="submit">Connect <span>→</span></button>
+        </form>
+        <p id="track-error" class="form-error" role="alert"></p>
+      </section>
+      <section class="queue-panel">
+        <div class="section-head"><div><h2>Dispatch queue</h2><p>Current order flow</p></div><span class="section-number">LIVE</span></div>
+        <div class="queue">
+          <div class="queue-row"><span class="queue-indicator ready"></span><div><span>Awaiting rider</span><small>Ready, not assigned</small></div><b id="waitflow">—</b><div class="queue-bar"><i id="waitbar"></i></div></div>
+          <div class="queue-row"><span class="queue-indicator offered"></span><div><span>Active offers</span><small>Acceptance pending</small></div><b id="offers">—</b><div class="queue-bar"><i id="offerbar"></i></div></div>
+          <div class="queue-row"><span class="queue-indicator transit"></span><div><span>In transit</span><small>Picked up by rider</small></div><b id="transitflow">—</b><div class="queue-bar"><i id="transitbar"></i></div></div>
+          <div class="queue-row"><span class="queue-indicator delivered"></span><div><span>Delivered</span><small>Completed orders</small></div><b id="delivered">—</b><div class="queue-bar"><i id="deliveredbar"></i></div></div>
+        </div>
+        <div class="queue-footer"><span class="signal"></span> Refreshes every 5 seconds</div>
+        <div class="test-run">
+          <div class="test-head"><h3>Test run</h3><span class="mono" id="run-counter">0 / 5</span></div>
+          <ol id="steps" class="steps"><li><span>01</span> Create test actors</li><li><span>02</span> Place and pay</li><li><span>03</span> Prepare the order</li><li><span>04</span> Accept rider offer</li><li><span>05</span> Start live tracking</li></ol>
+          <p id="demo-result" class="run-note" aria-live="polite">Ready when you are.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="support-panel" id="support">
+      <div class="section-head"><div><h2>Order support</h2><p>Get an answer from the order's actual status and location.</p></div><span class="mono support-status" id="support-status">NO ORDER</span></div>
+      <form id="supportform" class="support-form">
+        <label class="sr-only" for="question">Support question</label><input id="question" placeholder="Where is my order?" required disabled>
+        <button type="submit" id="ask" class="action dark" disabled>Ask support <span>→</span></button>
+      </form>
+      <div class="quick-questions"><button type="button" data-question="Where is my order?" disabled>Where is my order?</button><button type="button" data-question="Why is my order late?" disabled>Why is my order late?</button></div>
+      <p id="answer" class="answer" aria-live="polite">Connect an order or start a test delivery to ask a question.</p>
+    </section>
+    <footer>Tomato Live <span>·</span> Dispatch and tracking <a href="/docs">API reference ↗</a></footer>
+  </main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

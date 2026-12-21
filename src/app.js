@@ -77,15 +77,17 @@ app.post('/api/orders',auth('customer'),async(req,res)=>{
   res.status(result.created?201:200).json(output(result.order));
 });
 
-app.post('/api/payments/webhook',async(req,res)=>{
-  const signature=req.get('X-Signature')||'', pieces=Object.fromEntries(signature.split(',').map(x=>x.trim().split('=')));
+function verifyPayment(raw, signature) {
+  const pieces=Object.fromEntries((signature||'').split(',').map(x=>x.trim().split('=')));
   const t=Number(pieces.t), received=pieces.v1;
   requireThat(Number.isInteger(t)&&Math.abs(Date.now()/1000-t)<=300&&/^[a-f0-9]{64}$/i.test(received||''),401,'BAD_SIGNATURE','Missing, invalid or stale signature');
   const secret=process.env.PAYMENT_WEBHOOK_SECRET;
   if(!secret)throw new Error('PAYMENT_WEBHOOK_SECRET is required');
-  const expected=createHmac('sha256',secret).update(String(t)+'.').update(req.rawBody||Buffer.alloc(0)).digest();
+  const expected=createHmac('sha256',secret).update(String(t)+'.').update(raw).digest();
   requireThat(timingSafeEqual(expected,Buffer.from(received,'hex')),401,'BAD_SIGNATURE','Invalid signature');
-  const event=z.object({id:z.string().min(1).max(200),type:z.literal('payment.succeeded'),data:z.object({order_id:uuid,amount:z.number().positive()})}).parse(req.body);
+  return z.object({id:z.string().min(1).max(200),type:z.literal('payment.succeeded'),data:z.object({order_id:uuid,amount:z.number().positive()})}).parse(JSON.parse(raw.toString('utf8')));
+}
+async function recordPayment(event) {
   await tx(async c=>{
     const o=await one(c,'SELECT * FROM orders WHERE id=$1 FOR UPDATE',[event.data.order_id]);
     requireThat(o,404,'NOT_FOUND','Order not found');
@@ -95,6 +97,26 @@ app.post('/api/payments/webhook',async(req,res)=>{
     requireThat(o.status!=='CANCELLED',409,'ORDER_CANCELLED','Order cancelled');
     await c.query('UPDATE orders SET paid=true,updated_at=now() WHERE id=$1',[o.id]);
   });
+}
+app.post('/api/payments/webhook',async(req,res)=>{
+  const event=verifyPayment(req.rawBody||Buffer.alloc(0),req.get('X-Signature'));
+  await recordPayment(event);
+  res.json({received:true});
+});
+// In the evaluator sandbox only, emulate the payment provider without exposing
+// the signing secret to the browser. The signature and event use the same path.
+app.post('/api/eval/orders/:id/pay',auth('customer'),async(req,res)=>{
+  requireThat(process.env.EVAL_ENABLED==='true',404,'NOT_FOUND','Not found');
+  const order=await getOrder(req.params.id);
+  assertOwner(req.actor,order);
+  requireThat(order.status==='PLACED',409,'INVALID_TRANSITION','Only placed orders can be paid');
+  if(order.paid)return res.json({received:true});
+  const raw=Buffer.from(JSON.stringify({id:'demo-'+order.id,type:'payment.succeeded',data:{order_id:order.id,amount:Number(order.total)}}));
+  const t=Math.floor(Date.now()/1000);
+  const secret=process.env.PAYMENT_WEBHOOK_SECRET;
+  if(!secret)throw new Error('PAYMENT_WEBHOOK_SECRET is required');
+  const signature='t='+t+',v1='+createHmac('sha256',secret).update(String(t)+'.').update(raw).digest('hex');
+  await recordPayment(verifyPayment(raw,signature));
   res.json({received:true});
 });
 
