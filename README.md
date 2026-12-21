@@ -53,7 +53,7 @@ Each event is named tracking with JSON data containing order_id, status, rider_i
 
 ## Support
 
-POST /api/support/ask with {"order_id":"UUID","question":"Where is my order?"}. A deterministic tool-based support pipeline fetches an authorized order, computes live tracking, and classifies a documented delay reason; the response renderer only uses those real facts. The tool trace names each invoked tool. No external LLM key is needed. This approach is deliberately bounded to order-position / delay questions rather than a general conversational agent.
+POST /api/support/ask with {"order_id":"UUID","question":"Where is my order?"}. A small trained Naive Bayes intent classifier plus a deterministic tool-based support pipeline fetches an authorized order, computes live tracking, and classifies a documented delay reason; the response renderer only uses those real facts. The tool trace names each invoked tool. No external LLM key is needed. This approach is deliberately bounded to order-position / delay questions rather than a general conversational agent.
 
 ## Testing and simulator
 

@@ -6,6 +6,7 @@ import { auth, token, requireThat, assertOwner, ApiError } from './auth.js';
 import { legal, tracking, delayReason } from './domain.js';
 import { kickWorker } from './dispatch.js';
 import { spec } from './openapi.js';
+import { answerOrder } from './support.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -180,11 +181,7 @@ app.post('/api/support/ask',auth('customer','admin'),async(req,res)=>{
   // Tool calls execute against the authorized order; response is rendered exclusively from their results.
   const order=await getOrder(data.order_id);assertOwner(req.actor,order);
   const tools={get_order:()=>output(order),get_tracking:()=>getTrack(order),classify_delay:t=>delayReason(order,t)};
-  const facts=tools.get_order(),track=await tools.get_tracking(),reason=tools.classify_delay(track);
-  const statements={PLACED:'Your order has been placed.',ACCEPTED:'The restaurant is preparing your order.',READY:track.rider_id?'Your meal is ready and a rider has been assigned.':'Your meal is ready; we are looking for a rider.',PICKED_UP:'Your rider has picked up your order.',DELIVERED:'Your order has been delivered.',CANCELLED:'Your order was cancelled.'};
-  const explanation={PAYMENT_PENDING:'Payment is still pending.',RESTAURANT_ACCEPTANCE:'The restaurant has not accepted the order yet.',PREPARATION:'The restaurant is still preparing the meal.',AWAITING_RIDER:'No rider has accepted an offer yet.',RIDER_OFFLINE:'The assigned rider has not sent a recent location.',RIDER_EN_ROUTE_TO_PICKUP:'The rider is travelling to the restaurant.',IN_TRANSIT:'The order is in transit.',NONE:'There is no active delay reason.'};
-  const answer=statements[facts.status]+' '+explanation[reason]+(track.eta_minutes!==null?' Estimated arrival: '+track.eta_minutes+' minutes.':' A live ETA is not currently available.');
-  res.json({answer,order_id:order.id,status:facts.status,delay_reason:reason,eta_minutes:track.eta_minutes,tool_calls:['get_order','get_tracking','classify_delay']});
+  res.json(await answerOrder(data.question,tools));
 });
 
 app.get('/api/ops/snapshot',async(req,res)=>{
