@@ -20,4 +20,4 @@ The prompts below are paraphrased from the interaction for readability; they are
 - [Architecture](ARCHITECTURE.md): transaction boundaries, data model, worker lifecycle and limitations.
 - [Live demo](https://tomato-live-roan.vercel.app) and [API docs](https://tomato-live-roan.vercel.app/docs).
 
-The owner should independently review the source, reproduce the tests, and be able to explain the transaction locks, offer expiry, location store and support tools before making any authorship or understanding declaration.
+
